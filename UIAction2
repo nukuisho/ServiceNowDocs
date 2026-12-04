@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-12-04 03:42:08">
+<sys_ui_action action="INSERT_OR_UPDATE">
+<action_name>separate_segment</action_name>
+<active>true</active>
+<client>false</client>
+<client_script_v2><![CDATA[function onClick(g_form) {
+
+}]]></client_script_v2>
+<comments/>
+<condition>current.getValue("u_state") == "1" &amp;&amp;current.getValue("u_network_ip_address")!=null&amp;&amp;current.getValue("u_broadcast_ip_address")!=null&amp;&amp;current.getValue("u_subnet_cidr")!=11</condition>
+<form_action>true</form_action>
+<form_button>true</form_button>
+<form_button_icon/>
+<form_button_v2>false</form_button_v2>
+<form_context_menu>false</form_context_menu>
+<form_link>false</form_link>
+<form_menu_button_v2>false</form_menu_button_v2>
+<form_style/>
+<format_for_configurable_workspace>false</format_for_configurable_workspace>
+<hint/>
+<isolate_script>false</isolate_script>
+<list_action>false</list_action>
+<list_banner_button>false</list_banner_button>
+<list_button>false</list_button>
+<list_button_icon/>
+<list_choice>false</list_choice>
+<list_context_menu>false</list_context_menu>
+<list_link>false</list_link>
+<list_save_with_form_button>false</list_save_with_form_button>
+<list_style/>
+<messages/>
+<name>Separate Segment</name>
+<onclick/>
+<order>100</order>
+<script><![CDATA[var currentSubnetNum = parseInt(current.getValue("u_subnet_cidr"));
+var currentNWIPAddr = current.getValue("u_network_ip_address");
+var currentBCIPAddr = current.getValue("u_broadcast_ip_address");
+var updatedSubnetStr = (currentSubnetNum + 1).toString();
+
+
+var segTableService = new SegmentTableService();
+var hasIPAddress = segTableService.hasRelatedIPAddress(current.getValue("sys_id"));
+if (hasIPAddress) {
+    gs.addErrorMessage("結合しようとしたセグメントを参照するIPアドレスが存在します");
+}
+
+var newRecordNWIP = segTableService.calcNewRecordNWIP(currentSubnetNum, currentNWIPAddr);
+var gr_segment = new GlideRecord("u_segment");
+gr_segment.addQuery("u_network_ip_address", newRecordNWIP);
+gr_segment.query();
+var exsistNWIP = gr_segment.hasNext();
+
+if (exsistNWIP) {
+    gs.addErrorMessage("分割後に作られるネットワークIPアドレスはすでに存在します");
+}
+
+var updatedRecordBCIP = segTableService.calcUpdatedRecordBCIP(currentSubnetNum, currentNWIPAddr);
+var gr_segment_for_bc = new GlideRecord("u_segment");
+gr_segment_for_bc.addQuery("u_broadcast_ip_address", updatedRecordBCIP);
+gr_segment_for_bc.query();
+var exsistBCIP = gr_segment_for_bc.hasNext();
+
+if (exsistBCIP) {
+    gs.addErrorMessage("分割後に作られるブロードキャストIPアドレスはすでに存在します");
+}
+
+if (!hasIPAddress && !exsistNWIP && !exsistBCIP) {
+    current.setValue("u_subnet_cidr", updatedSubnetStr);
+    current.setValue("u_subnet_decimal", updatedSubnetStr);
+    current.setValue("u_network_ip_address", currentNWIPAddr);
+    current.setValue("u_broadcast_ip_address", updatedRecordBCIP);
+    current.setValue("u_default_gateway", "");
+    current.update();
+
+    var newNWIPAddrArr = newRecordNWIP.split(".");
+    var gr = new GlideRecord("u_segment");
+
+    gr.setValue("u_division", current.getValue("u_division"));
+    gr.setValue("u_state", current.getValue("u_state"));
+    gr.setValue("u_subnet_cidr", updatedSubnetStr);
+    gr.setValue("u_subnet_decimal", updatedSubnetStr);
+    gr.setValue("u_network_ip_address", newRecordNWIP);
+    gr.setValue("u_broadcast_ip_address", currentBCIPAddr);
+    gr.insert();
+}]]></script>
+<show_form_icon_only>false</show_form_icon_only>
+<show_insert>false</show_insert>
+<show_list_icon_only>false</show_list_icon_only>
+<show_multiple_update>false</show_multiple_update>
+<show_query>false</show_query>
+<show_update>true</show_update>
+<sys_class_name>sys_ui_action</sys_class_name>
+<sys_created_by>kota.sugiyama</sys_created_by>
+<sys_created_on>2025-03-25 01:56:40</sys_created_on>
+<sys_domain>global</sys_domain>
+<sys_domain_path>/</sys_domain_path>
+<sys_id>d8bc77e43be4e2504f41978a04e45a50</sys_id>
+<sys_mod_count>56</sys_mod_count>
+<sys_name>Separate Segment</sys_name>
+<sys_overrides display_value=""/>
+<sys_package display_value="Global" source="global">global</sys_package>
+<sys_policy/>
+<sys_scope display_value="Global">global</sys_scope>
+<sys_update_name>sys_ui_action_d8bc77e43be4e2504f41978a04e45a50</sys_update_name>
+<sys_updated_by>atsush.yoshida</sys_updated_by>
+<sys_updated_on>2026-01-19 02:01:35</sys_updated_on>
+<table>u_segment</table>
+<ui11_compatible>true</ui11_compatible>
+<ui16_compatible>false</ui16_compatible>
+</sys_ui_action>
+</unload>
