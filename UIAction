@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-12-04 03:07:01">
+<sys_ui_action action="INSERT_OR_UPDATE">
+<action_name>join_segment</action_name>
+<active>true</active>
+<client>true</client>
+<client_script_v2><![CDATA[function onClick(g_form) {
+
+}]]></client_script_v2>
+<comments/>
+<condition/>
+<form_action>false</form_action>
+<form_button>false</form_button>
+<form_button_icon/>
+<form_button_v2>false</form_button_v2>
+<form_context_menu>false</form_context_menu>
+<form_link>false</form_link>
+<form_menu_button_v2>false</form_menu_button_v2>
+<form_style/>
+<format_for_configurable_workspace>false</format_for_configurable_workspace>
+<hint/>
+<isolate_script>false</isolate_script>
+<list_action>true</list_action>
+<list_banner_button>false</list_banner_button>
+<list_button>false</list_button>
+<list_button_icon/>
+<list_choice>true</list_choice>
+<list_context_menu>false</list_context_menu>
+<list_link>false</list_link>
+<list_save_with_form_button>false</list_save_with_form_button>
+<list_style/>
+<messages/>
+<name>Join Segment</name>
+<onclick>beforeJoinSegment()</onclick>
+<order>100</order>
+<script><![CDATA[function beforeJoinSegment() {
+    var selectedSysIds = g_list.getChecked();
+    var selectedSysidArr = selectedSysIds.includes(",") ? selectedSysIds.split(",") : [selectedSysIds];
+
+    if (selectedSysidArr.length != 2) {
+        alert("サブネットが同じかつ隣接した2つの未割り当てのネットワークIPアドレスを選択してください");
+        return;
+    }
+    //23チェック
+    for (var i = 0; i < selectedSysidArr.length; i++) {
+        var gr23 = new GlideRecord("u_segment");
+        if (gr23.get(selectedSysidArr[i])) {
+            if (gr23.getValue("u_subnet_cidr") === "2") {
+                alert("/23のセグメントは結合できません。");
+                return;
+            }
+        }
+    }
+
+
+    //ステータスチェック
+    for (var i = 0; i < selectedSysidArr.length; i++) {
+        var gr = new GlideRecord('u_segment');
+        if (gr.get(selectedSysidArr[i])) {
+            if (gr.u_state != '1') {
+                alert("サブネットが同じかつ隣接した2つの未割り当てのネットワークIPアドレスを選択してください");
+                return;
+            }
+        }
+    }
+    var ga = new GlideAjax("IPAddressManagementUtilClientCallable");
+    ga.addParam("sysparm_name", "callIsConsecutiveSegment");
+    ga.addParam("sysparm_sysids", selectedSysIds);
+    ga.getXMLAnswer(joinSegment.bind(this), null, selectedSysidArr);
+}
+
+
+
+function joinSegment(answer, selectedSysidArr) {
+    if (answer == "false") {
+        alert("サブネットが同じかつ隣接した2つのネットワークIPアドレスを選択してください");
+    } else if (confirm("セグメントの結合を行った場合、デフォルトゲートウェイが削除されますがよろしいでしょうか？")) {
+        var ga = new GlideAjax("IPAddressManagementUtilClientCallable");
+        ga.addParam("sysparm_name", "callJoinSegment");
+        ga.addParam("sysparm_sysids", selectedSysidArr);
+        ga.getXMLAnswer(reloadListWindow, null, null);
+    }
+}
+
+function reloadListWindow() {
+    reloadWindow(window);
+}]]></script>
+<show_form_icon_only>false</show_form_icon_only>
+<show_insert>false</show_insert>
+<show_list_icon_only>false</show_list_icon_only>
+<show_multiple_update>false</show_multiple_update>
+<show_query>false</show_query>
+<show_update>true</show_update>
+<sys_class_name>sys_ui_action</sys_class_name>
+<sys_created_by>kota.sugiyama</sys_created_by>
+<sys_created_on>2025-03-25 06:48:24</sys_created_on>
+<sys_domain>global</sys_domain>
+<sys_domain_path>/</sys_domain_path>
+<sys_id>e15b0d3c3b6ce2504f41978a04e45a99</sys_id>
+<sys_mod_count>78</sys_mod_count>
+<sys_name>Join Segment</sys_name>
+<sys_overrides display_value=""/>
+<sys_package display_value="Global" source="global">global</sys_package>
+<sys_policy/>
+<sys_scope display_value="Global">global</sys_scope>
+<sys_update_name>sys_ui_action_e15b0d3c3b6ce2504f41978a04e45a99</sys_update_name>
+<sys_updated_by>atsush.yoshida</sys_updated_by>
+<sys_updated_on>2026-01-29 07:21:33</sys_updated_on>
+<table>u_segment</table>
+<ui11_compatible>false</ui11_compatible>
+<ui16_compatible>false</ui16_compatible>
+</sys_ui_action>
+</unload>
